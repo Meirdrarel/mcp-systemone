@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- README and `examples/mcp-systemone-wrapper.sh` run `mcp-systemone@latest`, so npx checks
+  npm for a newer version at each start instead of reusing a cached copy; the README shows
+  how to pin a version instead.
+
 ## [1.2.0] - 2026-12-02
 
 ### Added
