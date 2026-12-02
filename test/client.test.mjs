@@ -141,3 +141,32 @@ test("401 and 403 point at the API key", async () => {
     }
   }
 });
+
+test("errors on the fast endpoint name the SYSTEMONE_FAST_* variables", async () => {
+  const fast = { envPrefix: "SYSTEMONE_FAST" };
+  const closed = await startMockSystemOne();
+  const port = closed.port;
+  await closed.close();
+  await assert.rejects(
+    askSystemOne(settingsFor(port, fast), "clef-flash", "s", {}),
+    /nothing listening at .*\. Start your System One server, or set SYSTEMONE_FAST_BASE_URL \(e\.g\. https:\/\/ollama\.com with SYSTEMONE_FAST_API_KEY\)/,
+  );
+  const missing = await startMockSystemOne({ status: 404, body: { error: "page not found" } });
+  try {
+    await assert.rejects(
+      askSystemOne(settingsFor(missing.port, fast), "clef-flash", "s", {}),
+      /Check SYSTEMONE_FAST_BASE_URL and SYSTEMONE_PATH/,
+    );
+  } finally {
+    await missing.close();
+  }
+  const denied = await startMockSystemOne({ status: 401, body: { error: "nope" } });
+  try {
+    await assert.rejects(
+      askSystemOne(settingsFor(denied.port, fast), "clef-flash", "s", {}),
+      /systemone 401: unauthorized at .*\. Set SYSTEMONE_FAST_API_KEY\./,
+    );
+  } finally {
+    await denied.close();
+  }
+});

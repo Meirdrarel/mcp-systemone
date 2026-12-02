@@ -10,6 +10,7 @@ const settings = readSettings();
 console.log(`endpoint: ${settings.url}`);
 console.log(`models: ${settings.model} (default), ${settings.fastModel} (fast)`);
 console.log(`api key: ${settings.apiKey ? "set" : "not set"}`);
+console.log(`fast endpoint: ${settings.fastUrl} (api key: ${settings.fastApiKey ? "set" : "not set"})`);
 
 const server = createServer();
 const client = new Client({ name: "smoke", version: "1.0.0" });

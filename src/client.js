@@ -2,6 +2,7 @@ const UNREACHABLE_CODES = new Set(["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN"]);
 
 function httpError(settings, model, status, text) {
   const { url } = settings;
+  const prefix = settings.envPrefix ?? "SYSTEMONE";
   if (status === 404) {
     if (text.includes(model)) {
       return new Error(
@@ -9,12 +10,12 @@ function httpError(settings, model, status, text) {
       );
     }
     return new Error(
-      `systemone: endpoint ${url} not found (404). Check SYSTEMONE_BASE_URL and SYSTEMONE_PATH. Upstream said: ${text.slice(0, 200)}`,
+      `systemone: endpoint ${url} not found (404). Check ${prefix}_BASE_URL and SYSTEMONE_PATH. Upstream said: ${text.slice(0, 200)}`,
     );
   }
   if (status === 401 || status === 403) {
     return new Error(
-      `systemone ${status}: unauthorized at ${url}. Set SYSTEMONE_API_KEY. Upstream said: ${text.slice(0, 200)}`,
+      `systemone ${status}: unauthorized at ${url}. Set ${prefix}_API_KEY. Upstream said: ${text.slice(0, 200)}`,
     );
   }
   return new Error(`systemone ${status}: ${text}`);
@@ -26,6 +27,7 @@ function httpError(settings, model, status, text) {
  */
 export async function askSystemOne(settings, model, state, questions) {
   const { url, apiKey, timeoutMs } = settings;
+  const prefix = settings.envPrefix ?? "SYSTEMONE";
   const headers = { "Content-Type": "application/json" };
   if (apiKey) {
     headers.Authorization = `Bearer ${apiKey}`;
@@ -44,7 +46,7 @@ export async function askSystemOne(settings, model, state, questions) {
     }
     if (UNREACHABLE_CODES.has(error.cause?.code)) {
       throw new Error(
-        `systemone: nothing listening at ${url}. Start your System One server, or set SYSTEMONE_BASE_URL (e.g. https://ollama.com with SYSTEMONE_API_KEY).`,
+        `systemone: nothing listening at ${url}. Start your System One server, or set ${prefix}_BASE_URL (e.g. https://ollama.com with ${prefix}_API_KEY).`,
       );
     }
     throw error;

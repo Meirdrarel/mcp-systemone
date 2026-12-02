@@ -66,6 +66,9 @@ Connection settings come from the environment only; secrets never go in a reposi
 | `SYSTEMONE_API_KEY` | — | Optional. Sent as `Authorization: Bearer …` only when set. |
 | `SYSTEMONE_MODEL` | `clef` | Used by `route`, `gate`, and `decide` (default). |
 | `SYSTEMONE_FAST_MODEL` | `clef-flash` | Used by `check`, and `decide` with `model: "fast"`. |
+| `SYSTEMONE_FAST_BASE_URL` | — | Optional separate endpoint for the fast model, joined with `SYSTEMONE_PATH`. |
+| `SYSTEMONE_FAST_URL` | — | Full URL for the fast model; overrides `SYSTEMONE_FAST_BASE_URL`. |
+| `SYSTEMONE_FAST_API_KEY` | — | Key for the fast model's separate endpoint. Used only when one of the two above is set. |
 | `SYSTEMONE_TIMEOUT_MS` | `30000` | Positive integer. |
 | `SYSTEMONE_MIN_CONFIDENCE` | `0.2` | 0 to 1. Answers below it are listed as low confidence (see [Confidence](#confidence)). |
 | `SYSTEMONE_CONFIG` | — | Explicit path to a `.systemone.json`. |
@@ -77,6 +80,25 @@ Blank values count as unset.
 ```sh
 SYSTEMONE_BASE_URL=https://ollama.com
 SYSTEMONE_API_KEY=<your ollama.com API key>
+```
+
+Hosted Ollama serves only some models; check with
+`curl -s -H "Authorization: Bearer <key>" https://ollama.com/api/tags`. If the fast model
+is not listed, run it locally (next section) or set `SYSTEMONE_FAST_MODEL` to a listed one.
+
+### Fast model on a separate endpoint
+
+Without `SYSTEMONE_FAST_URL` or `SYSTEMONE_FAST_BASE_URL`, both models use the main
+endpoint and key. With either set, the fast model (`check`, and `decide` with
+`model: "fast"`) goes to that endpoint and sends only `SYSTEMONE_FAST_API_KEY`: the main
+`SYSTEMONE_API_KEY` is never sent to it. For example, the main model hosted and the fast
+model on a local Ollama:
+
+```sh
+SYSTEMONE_BASE_URL=https://ollama.com
+SYSTEMONE_API_KEY=<your ollama.com API key>
+SYSTEMONE_FAST_BASE_URL=http://localhost:11434
+SYSTEMONE_FAST_MODEL=clef-flash:9b-mxfp8   # after `ollama pull clef-flash:9b-mxfp8`
 ```
 
 ## Agent setup

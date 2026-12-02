@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Separate endpoint for the fast model (`check`, and `decide` with `model: "fast"`):
+  `SYSTEMONE_FAST_URL`, or `SYSTEMONE_FAST_BASE_URL` joined with `SYSTEMONE_PATH`, with its
+  own key `SYSTEMONE_FAST_API_KEY`. Once set, the fast endpoint never receives
+  `SYSTEMONE_API_KEY`, and its errors name the `SYSTEMONE_FAST_*` variables. Without them,
+  both models use the main endpoint as before.
+
 ### Changed
 
 - `Release` workflow: also creates the GitHub release, with the version's `CHANGELOG.md`

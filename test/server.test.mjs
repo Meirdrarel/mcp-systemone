@@ -405,6 +405,38 @@ test("decide maps model fast to the fast model", async () => {
   });
 });
 
+test("fast model uses its own endpoint and key when one is set", async () => {
+  const questions = { q: { type: "noul", instructions: "i", criteria: { false: "f", true: "t" } } };
+  const fast = await startMockSystemOne({
+    body: { answers: { q: { type: "noul", noul: 0.2 }, risk: { type: "choice", choice: "safe" } } },
+  });
+  try {
+    const answers = { ...DEFAULT_ANSWERS, q: { type: "noul", noul: 0.2 } };
+    const fastUrl = `http://127.0.0.1:${fast.port}/v1/systemone`;
+    await withClient(
+      { answers, env: { SYSTEMONE_API_KEY: "k", SYSTEMONE_FAST_URL: fastUrl, SYSTEMONE_FAST_API_KEY: "f" } },
+      async (client, main) => {
+        assert.ok(!(await client.callTool({ name: "check", arguments: { command: "ls" } })).isError);
+        await client.callTool({ name: "decide", arguments: { state: "s", questions, model: "fast" } });
+        await client.callTool({ name: "decide", arguments: { state: "s", questions } });
+        await client.callTool({ name: "route", arguments: { request: "x" } });
+        assert.ok(fast.requests.length >= 2);
+        assert.ok(fast.requests.every((r) => r.body.model === "clef-flash" && r.authorization === "Bearer f"));
+        assert.ok(main.requests.length >= 2);
+        assert.ok(main.requests.every((r) => r.body.model === "clef" && r.authorization === "Bearer k"));
+      },
+    );
+    const before = fast.requests.length;
+    await withClient({ env: { SYSTEMONE_API_KEY: "k", SYSTEMONE_FAST_URL: fastUrl } }, async (client) => {
+      await client.callTool({ name: "check", arguments: { command: "ls" } });
+      assert.ok(fast.requests.length > before);
+      assert.ok(fast.requests.slice(before).every((r) => r.authorization === undefined));
+    });
+  } finally {
+    await fast.close();
+  }
+});
+
 test("models come from the environment", async () => {
   await withClient({ env: { SYSTEMONE_MODEL: "big", SYSTEMONE_API_KEY: "k" } }, async (client, mock) => {
     await client.callTool({ name: "route", arguments: { request: "x" } });

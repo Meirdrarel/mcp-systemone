@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { joinUrl, readSettings } from "../src/settings.js";
+import { fastSettings, joinUrl, readSettings } from "../src/settings.js";
 
 test("readSettings defaults", () => {
   assert.deepEqual(readSettings({}), {
@@ -9,6 +9,9 @@ test("readSettings defaults", () => {
     apiKey: undefined,
     model: "clef",
     fastModel: "clef-flash",
+    fastUrl: "http://localhost:11434/v1/systemone",
+    fastApiKey: undefined,
+    fastEnvPrefix: "SYSTEMONE",
     timeoutMs: 30000,
     minConfidence: 0.2,
   });
@@ -29,6 +32,9 @@ test("readSettings composes base + path and reads overrides", () => {
     apiKey: "k",
     model: "m",
     fastModel: "f",
+    fastUrl: "https://ollama.com/v2/so",
+    fastApiKey: "k",
+    fastEnvPrefix: "SYSTEMONE",
     timeoutMs: 50,
     minConfidence: 0.35,
   });
@@ -70,6 +76,9 @@ test("blank values fall back to defaults", () => {
     SYSTEMONE_FAST_MODEL: "",
     SYSTEMONE_TIMEOUT_MS: "",
     SYSTEMONE_MIN_CONFIDENCE: " ",
+    SYSTEMONE_FAST_URL: "",
+    SYSTEMONE_FAST_BASE_URL: " ",
+    SYSTEMONE_FAST_API_KEY: "",
   });
   assert.deepEqual(s, readSettings({}));
 });
@@ -85,4 +94,49 @@ test("SYSTEMONE_MIN_CONFIDENCE accepts 0 to 1 and rejects anything else", () => 
       `value ${JSON.stringify(v)}`,
     );
   }
+});
+
+test("fast endpoint defaults to the main endpoint and key", () => {
+  const s = readSettings({ SYSTEMONE_URL: "http://x/y", SYSTEMONE_API_KEY: "k", SYSTEMONE_FAST_API_KEY: "f" });
+  assert.equal(s.fastUrl, "http://x/y");
+  assert.equal(s.fastApiKey, "k");
+  assert.equal(s.fastEnvPrefix, "SYSTEMONE");
+});
+
+test("SYSTEMONE_FAST_BASE_URL joins SYSTEMONE_PATH and never inherits the main key", () => {
+  const s = readSettings({
+    SYSTEMONE_URL: "http://x/y",
+    SYSTEMONE_API_KEY: "k",
+    SYSTEMONE_FAST_BASE_URL: "http://l/p/",
+  });
+  assert.equal(s.url, "http://x/y");
+  assert.equal(s.fastUrl, "http://l/p/v1/systemone");
+  assert.equal(s.fastApiKey, undefined);
+  assert.equal(s.fastEnvPrefix, "SYSTEMONE_FAST");
+  assert.equal(
+    readSettings({ SYSTEMONE_PATH: "/v2/so", SYSTEMONE_FAST_BASE_URL: "http://l" }).fastUrl,
+    "http://l/v2/so",
+  );
+});
+
+test("SYSTEMONE_FAST_URL wins over SYSTEMONE_FAST_BASE_URL and uses SYSTEMONE_FAST_API_KEY", () => {
+  const s = readSettings({
+    SYSTEMONE_API_KEY: "k",
+    SYSTEMONE_FAST_URL: "http://f:1/z",
+    SYSTEMONE_FAST_BASE_URL: "http://l",
+    SYSTEMONE_FAST_API_KEY: "f",
+  });
+  assert.equal(s.fastUrl, "http://f:1/z");
+  assert.equal(s.fastApiKey, "f");
+  assert.equal(s.apiKey, "k");
+});
+
+test("fastSettings points the settings at the fast endpoint", () => {
+  const s = readSettings({ SYSTEMONE_API_KEY: "k", SYSTEMONE_FAST_URL: "http://f/z", SYSTEMONE_FAST_API_KEY: "f" });
+  const f = fastSettings(s);
+  assert.equal(f.url, "http://f/z");
+  assert.equal(f.apiKey, "f");
+  assert.equal(f.envPrefix, "SYSTEMONE_FAST");
+  assert.equal(f.timeoutMs, s.timeoutMs);
+  assert.equal(s.url, "http://localhost:11434/v1/systemone");
 });
