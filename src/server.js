@@ -22,7 +22,7 @@ import {
   computeUncertain,
   mergeAdditions,
 } from "./questions.js";
-import { readSettings } from "./settings.js";
+import { fastSettings, readSettings } from "./settings.js";
 
 export const SERVER_NAME = "systemone";
 // Read from package.json so `npm version` is the only place the version changes.
@@ -225,8 +225,8 @@ export function createServer({ env = process.env, cwd = process.cwd() } = {}) {
       const { risk: baseQuestion, ...ruleQuestions } = buildCheckQuestions(active);
       const ruleKeys = Object.keys(ruleQuestions);
       const [baseAnswers, ruleAnswers] = await Promise.all([
-        askSystemOne(settings, settings.fastModel, state, { risk: baseQuestion }),
-        ruleKeys.length > 0 ? askSystemOne(settings, settings.fastModel, state, ruleQuestions) : {},
+        askSystemOne(fastSettings(settings), settings.fastModel, state, { risk: baseQuestion }),
+        ruleKeys.length > 0 ? askSystemOne(fastSettings(settings), settings.fastModel, state, ruleQuestions) : {},
       ]);
       const answers = { ...pickAnswers(baseAnswers, ["risk"]), ...pickAnswers(ruleAnswers, ruleKeys) };
       const computed = {
@@ -257,12 +257,10 @@ export function createServer({ env = process.env, cwd = process.cwd() } = {}) {
     async ({ state, questions, model }) => {
       validateDecideQuestions(questions);
       const { settings, project } = await context();
-      const answers = await askSystemOne(
-        settings,
-        model === "fast" ? settings.fastModel : settings.model,
-        state,
-        questions,
-      );
+      const answers =
+        model === "fast"
+          ? await askSystemOne(fastSettings(settings), settings.fastModel, state, questions)
+          : await askSystemOne(settings, settings.model, state, questions);
       return textResult(formatAnswers(answers, { configPath: project.path }));
     },
   );

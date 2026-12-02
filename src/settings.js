@@ -45,12 +45,27 @@ export function readSettings(env = process.env) {
   const url =
     nonBlank(env.SYSTEMONE_URL) ??
     joinUrl(nonBlank(env.SYSTEMONE_BASE_URL) ?? DEFAULT_BASE_URL, nonBlank(env.SYSTEMONE_PATH) ?? DEFAULT_PATH);
+  const apiKey = nonBlank(env.SYSTEMONE_API_KEY);
+  // The fast model gets its own endpoint only when one is set; then it never inherits the main key.
+  const fastBaseUrl = nonBlank(env.SYSTEMONE_FAST_BASE_URL);
+  const fastUrl =
+    nonBlank(env.SYSTEMONE_FAST_URL) ??
+    (fastBaseUrl === undefined ? undefined : joinUrl(fastBaseUrl, nonBlank(env.SYSTEMONE_PATH) ?? DEFAULT_PATH));
+  const fastSeparate = fastUrl !== undefined;
   return {
     url,
-    apiKey: nonBlank(env.SYSTEMONE_API_KEY),
+    apiKey,
     model: nonBlank(env.SYSTEMONE_MODEL) ?? DEFAULT_MODEL,
     fastModel: nonBlank(env.SYSTEMONE_FAST_MODEL) ?? DEFAULT_FAST_MODEL,
+    fastUrl: fastSeparate ? fastUrl : url,
+    fastApiKey: fastSeparate ? nonBlank(env.SYSTEMONE_FAST_API_KEY) : apiKey,
+    fastEnvPrefix: fastSeparate ? "SYSTEMONE_FAST" : "SYSTEMONE",
     timeoutMs: parseTimeout(nonBlank(env.SYSTEMONE_TIMEOUT_MS)),
     minConfidence: parseMinConfidence(nonBlank(env.SYSTEMONE_MIN_CONFIDENCE)),
   };
+}
+
+/** Settings for a fast-model request: same options, pointed at the fast endpoint and key. */
+export function fastSettings(settings) {
+  return { ...settings, url: settings.fastUrl, apiKey: settings.fastApiKey, envPrefix: settings.fastEnvPrefix };
 }
