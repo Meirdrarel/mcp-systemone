@@ -37,9 +37,12 @@ To use a hosted endpoint instead of a local server, see [Hosted Ollama](#hosted-
 ## Install
 
 No install step is needed: the agent setups below run the published package with
-`npx -y mcp-systemone`, which downloads it on first use.
+`npx -y mcp-systemone@latest`, which downloads it on first use. `@latest` makes npx check
+npm for a newer version each time the server starts; without it, npx can keep reusing an
+older cached copy. To stay on one version until you change it, use a version instead, e.g.
+`npx -y mcp-systemone@1.2.0`.
 
-To pin it globally instead:
+To install it globally instead:
 
 ```sh
 npm install -g mcp-systemone   # then use `mcp-systemone` as the command
@@ -103,20 +106,20 @@ SYSTEMONE_FAST_MODEL=clef-flash:9b-mxfp8   # after `ollama pull clef-flash:9b-mx
 
 ## Agent setup
 
-Add `SYSTEMONE_*` variables as needed. From a clone, replace `npx -y mcp-systemone` with
+Add `SYSTEMONE_*` variables as needed. From a clone, replace `npx -y mcp-systemone@latest` with
 `node /abs/path/to/mcp-systemone/bin/mcp-systemone.js`.
 
 ### Claude Code
 
 ```sh
-claude mcp add --transport stdio systemone -- npx -y mcp-systemone
+claude mcp add --transport stdio systemone -- npx -y mcp-systemone@latest
 ```
 
 With a hosted endpoint (keep `--transport stdio` between the `--env` pairs and the name):
 
 ```sh
 claude mcp add --env SYSTEMONE_BASE_URL=https://ollama.com --env SYSTEMONE_API_KEY=<key> \
-  --transport stdio systemone -- npx -y mcp-systemone
+  --transport stdio systemone -- npx -y mcp-systemone@latest
 ```
 
 Add `--scope user` to enable it in every project.
@@ -128,7 +131,7 @@ Claude Code starts the server without a login shell, so `npx` from nvm is often 
 config. [`examples/mcp-systemone-wrapper.sh`](examples/mcp-systemone-wrapper.sh) handles
 both: it reads the key from the macOS Keychain (the script's comments show the Linux
 libsecret line), resolves nvm's `default` Node at each start instead of a pinned
-`~/.nvm/versions/node/vX.Y.Z`, and execs `npx -y mcp-systemone`. It stops with an error if
+`~/.nvm/versions/node/vX.Y.Z`, and execs `npx -y mcp-systemone@latest`. It stops with an error if
 the key or Node cannot be found. Copy it from the repository, then:
 
 ```sh
@@ -146,7 +149,7 @@ Other clients can use the same script as their `command`.
 ```toml
 [mcp_servers.systemone]
 command = "npx"
-args = ["-y", "mcp-systemone"]
+args = ["-y", "mcp-systemone@latest"]
 # env = { SYSTEMONE_BASE_URL = "https://ollama.com", SYSTEMONE_API_KEY = "<key>" }
 ```
 
@@ -163,7 +166,7 @@ Codex starts the server without a shell, so `$VAR` and `~` are not expanded in `
     "servers": {
       "systemone": {
         "type": "local",
-        "command": ["npx", "-y", "mcp-systemone"],
+        "command": ["npx", "-y", "mcp-systemone@latest"],
         "environment": {
           "SYSTEMONE_API_KEY": "{env:SYSTEMONE_API_KEY}"
         }

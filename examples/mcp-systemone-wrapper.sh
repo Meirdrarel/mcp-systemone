@@ -35,4 +35,6 @@ set -u
 NODE_BIN="$(dirname "$NODE")"
 # npx's shebang is `env node`, so the chosen Node must come first on PATH.
 export PATH="$NODE_BIN:$PATH"
-exec "$NODE_BIN/npx" -y mcp-systemone "$@"
+# @latest: npx checks npm for a newer version at each start (a bare name can reuse a
+# cached copy). Use e.g. mcp-systemone@1.2.0 to stay on one version.
+exec "$NODE_BIN/npx" -y mcp-systemone@latest "$@"

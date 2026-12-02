@@ -71,7 +71,7 @@ test("wrapper passes the keychain key through the environment and execs npx with
   assert.deepEqual(result.stdout.trim().split("\n"), [
     "KEY=test-key",
     "BASE=https://ollama.com",
-    "ARGS=-y mcp-systemone --extra",
+    "ARGS=-y mcp-systemone@latest --extra",
     `PATHHEAD=${stubs.nodeBin}`,
   ]);
 });
@@ -102,4 +102,11 @@ test("wrapper stops with an error when nvm is missing or has no default Node", (
 test("wrapper never reads OLLAMA_API_KEY and the README links it", () => {
   assert.doesNotMatch(fs.readFileSync(WRAPPER, "utf8"), /OLLAMA_API_KEY/);
   assert.match(fs.readFileSync(path.join(ROOT, "README.md"), "utf8"), /examples\/mcp-systemone-wrapper\.sh/);
+});
+
+test("README runs the published package as mcp-systemone@latest", () => {
+  const readme = fs.readFileSync(path.join(ROOT, "README.md"), "utf8");
+  assert.doesNotMatch(readme, /npx -y mcp-systemone(?![@\w-])/);
+  assert.doesNotMatch(readme, /"-y", "mcp-systemone"[\],]/);
+  assert.match(readme, /mcp-systemone@1\.2\.0/);
 });
